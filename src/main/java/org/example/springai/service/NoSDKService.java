@@ -12,22 +12,22 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-public class OpenAiService {
+public class NoSDKService {
 
     private final RestClient restClient;
-    private final JsonMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final String model;
 
-    public OpenAiService(
-            JsonMapper objectMapper,
-            @Value("${groq.api-key}") String apiKey,
-            @Value("${groq.model}") String model)
+    public NoSDKService(
+            JsonMapper jsonMapper,
+            @Value("${GOOGLE_API_KEY}") String apiKey,
+            @Value("${GEMINI_MODEL}") String model)
      {
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
         this.model = model;
 
         this.restClient = RestClient.builder()
-                .baseUrl("https://api.groq.com/openai/v1")
+                .baseUrl("https://generativelanguage.googleapis.com/v1beta/openai")
                 .defaultHeader(
                         "Authorization",
                         "Bearer " + apiKey)
@@ -48,6 +48,7 @@ public class OpenAiService {
                                         "DELIVERY_ISSUE",
                                         "REFUND_REQUEST",
                                         "TECHNICAL_ISSUE",
+                                        "PAYMENT_ISSUE",
                                         "OTHER"
                                 )
                         ),
@@ -59,7 +60,18 @@ public class OpenAiService {
                                         "NEGATIVE"
                                 )
                         ),
-                        "needs_human", Map.of(
+                        "summary", Map.of(
+                                "type", "string"
+                        ),
+                        "priority", Map.of(
+                                "type", "string",
+                                "enum", List.of(
+                                        "LOW",
+                                        "MEDIUM",
+                                        "HIGH"
+                                )
+                        ),
+                        "needsHuman", Map.of(
                                 "type", "boolean"
                         ),
                         "reply", Map.of(
@@ -69,7 +81,9 @@ public class OpenAiService {
                 "required", List.of(
                         "category",
                         "sentiment",
-                        "needs_human",
+                        "summary",
+                        "priority",
+                        "needsHuman",
                         "reply"
                 ),
                 "additionalProperties", false
@@ -115,7 +129,7 @@ public class OpenAiService {
         String outputText = extractOutputText(response);
 
         try {
-            return objectMapper.readValue(
+            return jsonMapper.readValue(
                     outputText,
                     SupportAnalysis.class
             );
